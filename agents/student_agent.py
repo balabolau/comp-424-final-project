@@ -6,6 +6,7 @@ from helpers import (Move, get_valid_moves, execute_move, check_winner,
 from constants import *
 import numpy as np
 import time
+import constants
 
 
 # weight of material in total_score
@@ -178,36 +179,133 @@ def evaluate (board, reserves, player):
             
 
 
-def search (board, reserves, player, ply, deadline):
+def minimax(board, reserves, curTurn, player, depthLeft, ply, stopTime):
+    # Work through the possible moves until this depth is finished.
+    if time.perf_counter() >= stopTime:
+        return 0, False
 
-    #get all valid moves from present board
-    valid_moves_list =get_valid_moves(board, reserves, player)
-    #this will be the variable that keeps track of the best move
-    best_move=None
-    #best score starts at worst value
-    best_score=-float("inf")
+    if ply >= MAX_PLIES:
+        return 0, True
+
+    validMoves = get_valid_moves(board, reserves, curTurn)
+    if time.perf_counter() >= stopTime:
+        return 0, False
+
+    if len(validMoves) == 0:
+        if constants.ALLOW_MOVES:
+            if curTurn == player:
+                return -1000000000, True
+            else:
+                return 1000000000, True
+
+        oppMoves = get_valid_moves(board, reserves, 3 - curTurn)
+        if time.perf_counter() >= stopTime:
+            return 0, False
+        if len(oppMoves) == 0:
+            return 0, True
+
+        return minimax(board, reserves, 3 - curTurn, player,
+                       depthLeft - 1, ply + 1, stopTime)
+
+    if depthLeft <= 0:
+        score = evaluate(board, reserves, player)
+        if time.perf_counter() >= stopTime:
+            return 0, False
+        return score, True
+
+    if curTurn == player:
+        bestScore = -float("inf")
+    else:
+        bestScore = float("inf")
+
+    for i in range(len(validMoves)):
+        if time.perf_counter() >= stopTime:
+            return 0, False
+
+        curMove = validMoves[i]
+        b, r = copy_state(board, reserves)
+        execute_move(b, r, curTurn, curMove)
+
+        winner = check_winner(b, curTurn)
+        if winner == player:
+            curScore = 1000000000 + depthLeft
+        elif winner == 3 - player:
+            curScore = -1000000000 - depthLeft
+        elif ply + 1 >= MAX_PLIES:
+            curScore = 0
+        else:
+            curScore, done = minimax(b, r, 3 - curTurn, player,
+                                     depthLeft - 1, ply + 1, stopTime)
+            if not done:
+                return 0, False
+
+        if curTurn == player:
+            if curScore > bestScore:
+                bestScore = curScore
+        else:
+            if curScore < bestScore:
+                bestScore = curScore
+
+    return bestScore, True
 
 
-    #for each move, copy current state, execute the move and gets its score
-    for move in valid_moves_list:
-        b, r=copy_state(board, reserves)
-        execute_move(b, r, player, move)
-        done, winner, why=check_endgame(b,r, 3-player, ply + 1)
-        #if move is winner, do that move 
-        if winner==player:
-            return move
-        #here all other moves are 0 since eval is 0 for all moves
-        score =evaluate(b,r, player)
-        #except if move makes other player win, then give bad score so it never picks it
-        if winner==3-player:
-            score=-10000000000
-        
-        #keep updating best move
-        if(score>best_score): 
-            best_score=score
-            best_move=move
+def search(board, reserves, player, ply, startTime):
+    # Save a legal move before starting the deeper searches.
+    validMoves = get_valid_moves(board, reserves, player)
+    if len(validMoves) == 0:
+        return None
+    bestMove = validMoves[0]
+    maxTime = STEP_TIME_LIMIT - 0.6
+    if maxTime > 0.8:
+        maxTime = 0.8
+    if maxTime < 0:
+        maxTime = 0
+    stopTime = startTime + maxTime
 
-    return best_move
+    curDepth = 1
+    while time.perf_counter() < stopTime:
+        bestScore = -float("inf")
+        nextMove = bestMove
+        completed = True
+
+        for i in range(len(validMoves)):
+            if time.perf_counter() >= stopTime:
+                completed = False
+                break
+
+            curMove = validMoves[i]
+            b, r = copy_state(board, reserves)
+            execute_move(b, r, player, curMove)
+
+            winner = check_winner(b, player)
+            if winner == player:
+                return curMove
+            elif winner == 3 - player:
+                curScore = -1000000000 - curDepth
+            elif ply + 1 >= MAX_PLIES:
+                curScore = 0
+            else:
+                curScore, done = minimax(b, r, 3 - player, player,
+                                         curDepth - 1, ply + 1, stopTime)
+                if not done:
+                    completed = False
+                    break
+
+            if curScore > bestScore:
+                bestScore = curScore
+                nextMove = curMove
+
+        # Do not use part of a depth unless there is an immediate win.
+        if not completed:
+            break
+
+        bestMove = nextMove
+        if bestScore >= 1000000000 or ply + curDepth >= MAX_PLIES:
+            break
+
+        curDepth = curDepth + 1
+
+    return bestMove
     
 
         
@@ -234,6 +332,7 @@ class StudentAgent(Agent):
         deadline=start+2
         ply= 2*self.counter + player -1
         self.counter +=1
+        return search(board, reserves, player, ply, start)
         
     
 
