@@ -7,6 +7,7 @@ from datetime import datetime
 p = argparse.ArgumentParser(description = "Compare sutdent_agent against opponents")
 p.add_argument("opponents", nargs = "*", default = ["greedy_agent"])
 p.add_argument("pairs", type = int, default = 50)
+p.add_argument("--test", action="store_true")
 
 args = p.parse_args()
 
@@ -26,7 +27,7 @@ def log(opp, returncode, stderr, stdout, pairs=args.pairs):
         if returncode != 0:
             f.write(f"Return code: {returncode}\n")
             f.write(f"Stderr: {stderr}\n")
-        f.write("\n")
+        f.write("\n\n")
 
 
 # execute simulator.py for student_agent with passed arguments, same seed everytime to compare logs
@@ -39,7 +40,8 @@ def test(opp, pairs=args.pairs, seed=SEED):
     print(f"Stderr: {result.stderr}")
     print(f"Stdout: {result.stdout}")
 
-    log(opp, result.returncode, result.stderr, result.stdout)
+    if not args.test:
+        log(opp, result.returncode, result.stderr, result.stdout)
 
 
 def main():

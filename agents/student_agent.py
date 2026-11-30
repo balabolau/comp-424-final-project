@@ -8,12 +8,15 @@ import numpy as np
 import time
 
 
-# weight of material in total_score
+# weight constants for tuning
 W_MATERIAL = 1
+W_POSITION = 1
+W_PIN = 0
 # weights per piece, [S, M, L]
 WEIGHTS = [1, 2, 3]
 # factor to prefer moving a piece on the board instead of taking out of reserve
 PREF = 0.5
+
 
 
 def material(board, reserves, player, owners, sizes):
@@ -27,12 +30,92 @@ def material(board, reserves, player, owners, sizes):
     for row in range(board.shape[0]):
         for col in range(board.shape[1]):
             if owners[row, col] == player:
-                m_score = m_score + PREF*WEIGHTS[sizes[row, col]]
+                m_score += PREF*WEIGHTS[sizes[row, col]]
 
             if owners[row, col] == (3 - player):
-                m_score = m_score - PREF*WEIGHTS[sizes[row, col]]        
+                m_score -= PREF*WEIGHTS[sizes[row, col]]        
 
     return m_score
+
+
+def find_obstacle(board, owners):
+    for row in range(board.shape[0]):
+        for col in range(board.shape[1]):
+            if owners[row, col] == 3:
+                return (row, col)
+
+
+# init pos table, which gives a value to each cell based on the number of lines that go through it (+1 for each line)
+def init_positions(board, obstacle):
+    pos = np.zeros((board.shape[0], board.shape[1]), dtype = int)
+
+    for line in LINES[WIN_LENGTH]:
+        if obstacle not in line:
+            for cell in line:
+                pos[cell] += 1
+
+    return pos
+
+
+# sums player's positions while subtracting opponent's positions
+# a cell's score is defined by how many lines go through it
+# individual cell's scores don't change throughout the game as they only depend on the object's position 
+def position(board, player, owners, pos):
+    pos_score = 0
+
+    for row in range(board.shape[0]):
+        for col in range(board.shape[1]):
+            if owners[row, col] == player:
+                pos_score += pos[row, col]
+
+            if owners[row, col] == (3 - player):
+                pos_score -= pos[row, col]
+
+    return pos_score
+
+
+# check if a top piece is pinned, meaning that if it gets removed it creates a line for the other player, leading to an automatic loss
+def pin(board, player, owners, sizes, obstacle):
+    pin_score = 0
+
+    for line in LINES[WIN_LENGTH]:
+        if obstacle in line:
+            continue
+
+        # (player pieces, opp pieces, last player piece position, last opp piece positiion)
+        # we either want [3, 1, ...] or [1, 3, ...]
+        ratio = [0, 0, (0, 0), (0, 0)]
+
+        # add count for player/opponent, update last piece position
+        for cell in line:
+            if owners[cell] == player:
+                ratio[0] += 1
+                ratio[2] = cell
+            if owners[cell] == 3 - player:
+                ratio[1] += 1
+                ratio[3] = cell
+
+        # check if opponent is pinned [3, 1, ...]
+        if ratio[0] == (WIN_LENGTH - 1) and ratio[1] == 1:
+            # scan pieces under top piece from largest to smallest
+            # at first encounter, if its a player piece add to score, otherwise break out since its not a pin
+            for i in reversed(range(sizes[ratio[3]])):
+                if board[ratio[3]][i] != 0:
+                    if board[ratio[3]][i] == player:
+                        pin_score += 1
+                    break
+
+        # check if player is pinned [1, 3, ...]
+        if ratio[0] == 1 and ratio[1] == (WIN_LENGTH - 1):
+            for i in reversed(range(sizes[ratio[2]])):
+                if board[ratio[2]][i] != 0:
+                    if board[ratio[2]][i] == (3 - player):
+                        pin_score -= 1
+                    break
+
+
+    return pin_score
+
 
 
 #helper function to count the pieces on the board
@@ -71,7 +154,7 @@ def pool (player, reserves, player_1, player_2, line, owners,sizes):
      return pool_1, pool_2
          
     
-def evaluate (board, reserves, player):
+def evaluate (board, reserves, player, pos, obstacle_coord):
         total_score=0
         threats=0 
         his_threats=0
@@ -173,6 +256,8 @@ def evaluate (board, reserves, player):
 
 
         total_score += W_MATERIAL * material(board, reserves, player, owners, sizes)
+        total_score += W_POSITION * position(board, player, owners, pos)
+        total_score += W_PIN * pin(board, player, owners, sizes, obstacle_coord)
         return total_score
 
             
@@ -187,6 +272,11 @@ def search (board, reserves, player, ply, deadline):
     #best score starts at worst value
     best_score=-float("inf")
 
+    # init pos table, which gives a value to each cell based on the number of lines that go through it
+    owners, sizes = top_view(board)
+    obstacle_coord = find_obstacle(board, owners)
+    pos = init_positions(board, obstacle_coord)
+
 
     #for each move, copy current state, execute the move and gets its score
     for move in valid_moves_list:
@@ -197,7 +287,7 @@ def search (board, reserves, player, ply, deadline):
         if winner==player:
             return move
         #here all other moves are 0 since eval is 0 for all moves
-        score =evaluate(b,r, player)
+        score =evaluate(b,r, player, pos, obstacle_coord)
         #except if move makes other player win, then give bad score so it never picks it
         if winner==3-player:
             score=-10000000000
