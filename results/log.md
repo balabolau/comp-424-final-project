@@ -104,7 +104,7 @@ greedy_agent  : W   2  D  27  L  71  ->  15.5 %   as P1: 0/50   as P2: 2/50
 step time  student_agent: max 0.08 s  mean 0.04 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
 step time  greedy_agent : max 0.36 s  mean 0.09 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
 
-
+# W_MATERIAL = 1, PREF = 0.5, W_POSITION = 1, W_PIN = 0
 2026-11-28 22:42
 student_agent vs greedy_agent on 100 games on seed 1
 Rules: allow_moves=True  win_length=4  max_plies=100
@@ -113,5 +113,25 @@ student_agent : W  83  D  17  L   0  ->  91.5 %   as P1: 41/50   as P2: 42/50
 greedy_agent  : W   0  D  17  L  83  ->   8.5 %   as P1: 0/50   as P2: 0/50
 step time  student_agent: max 0.08 s  mean 0.04 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
 step time  greedy_agent : max 0.35 s  mean 0.09 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+
+# NEW SEARCH W_MATERIAL = 1, PREF = 0.5, W_POSITION = 1, W_PIN = 0
+2026-11-29 21:36
+student_agent vs greedy_agent on 100 games on seed 1
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 50 (100 games)   configs: seeds 1..50
+student_agent : W  76  D  24  L   0  ->  88.0 %   as P1: 40/50   as P2: 36/50
+greedy_agent  : W   0  D  24  L  76  ->  12.0 %   as P1: 0/50   as P2: 0/50
+step time  student_agent: max 0.80 s  mean 0.77 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  greedy_agent : max 0.38 s  mean 0.09 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+
+
+2026-11-29 22:28
+student_agent vs greedy_agent on 100 games on seed 1
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 50 (100 games)   configs: seeds 1..50
+student_agent : W  79  D  20  L   1  ->  89.0 %   as P1: 41/50   as P2: 38/50
+greedy_agent  : W   1  D  20  L  79  ->  11.0 %   as P1: 0/50   as P2: 1/50
+step time  student_agent: max 0.80 s  mean 0.77 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  greedy_agent : max 0.34 s  mean 0.10 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
 
 
