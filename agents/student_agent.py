@@ -264,7 +264,7 @@ def evaluate (board, reserves, player, pos, obstacle_coord):
             
 
 
-def minimax(board, reserves, curTurn, player, depthLeft, ply, stopTime, pos, obstacle_coord):
+def minimax(board, reserves, curTurn, player, depthLeft, ply, stopTime, alpha, beta, pos, obstacle_coord):
     # Work through the possible moves until this depth is finished.
     if time.perf_counter() >= stopTime:
         return 0, False
@@ -290,7 +290,7 @@ def minimax(board, reserves, curTurn, player, depthLeft, ply, stopTime, pos, obs
             return 0, True
 
         return minimax(board, reserves, 3 - curTurn, player,
-                       depthLeft - 1, ply + 1, stopTime, pos, obstacle_coord)
+                       depthLeft - 1, ply + 1, stopTime, alpha, beta, pos, obstacle_coord)
 
     if depthLeft <= 0:
         score = evaluate(board, reserves, player, pos, obstacle_coord)
@@ -320,23 +320,31 @@ def minimax(board, reserves, curTurn, player, depthLeft, ply, stopTime, pos, obs
             curScore = 0
         else:
             curScore, done = minimax(b, r, 3 - curTurn, player,
-                                     depthLeft - 1, ply + 1, stopTime, pos, obstacle_coord)
+                                     depthLeft - 1, ply + 1, stopTime, alpha, beta, pos, obstacle_coord)
             if not done:
                 return 0, False
 
         if curTurn == player:
             if curScore > bestScore:
                 bestScore = curScore
+            if bestScore > alpha:
+                alpha = bestScore
         else:
             if curScore < bestScore:
                 bestScore = curScore
+            if bestScore < beta:
+                beta = bestScore
+
+        # No need to check the other moves in this branch.
+        if alpha >= beta:
+            break
 
     return bestScore, True
 
 
-def search(board, reserves, player, ply, startTime):
 
-    # init pos table, which gives a value to each cell based on the number of lines that go through it
+def search(board, reserves, player, ply, startTime):
+    # The position table stays the same during the game.
     owners, sizes = top_view(board)
     obstacle_coord = find_obstacle(board, owners)
     pos = init_positions(board, obstacle_coord)
@@ -344,7 +352,8 @@ def search(board, reserves, player, ply, startTime):
     # Save a legal move before starting the deeper searches.
     validMoves = get_valid_moves(board, reserves, player)
     if len(validMoves) == 0:
-        return None
+      return None
+
     bestMove = validMoves[0]
     maxTime = STEP_TIME_LIMIT - 0.6
     if maxTime > 0.8:
@@ -356,6 +365,8 @@ def search(board, reserves, player, ply, startTime):
     curDepth = 1
     while time.perf_counter() < stopTime:
         bestScore = -float("inf")
+        alpha = -float("inf")
+        beta = float("inf")
         nextMove = bestMove
         completed = True
 
@@ -377,7 +388,7 @@ def search(board, reserves, player, ply, startTime):
                 curScore = 0
             else:
                 curScore, done = minimax(b, r, 3 - player, player,
-                                         curDepth - 1, ply + 1, stopTime, pos, obstacle_coord)
+                                         curDepth - 1, ply + 1, stopTime, alpha, beta, pos, obstacle_coord)
                 if not done:
                     completed = False
                     break
@@ -385,6 +396,9 @@ def search(board, reserves, player, ply, startTime):
             if curScore > bestScore:
                 bestScore = curScore
                 nextMove = curMove
+
+            if bestScore > alpha:
+                alpha = bestScore
 
         # Do not use part of a depth unless there is an immediate win.
         if not completed:
@@ -397,7 +411,9 @@ def search(board, reserves, player, ply, startTime):
         curDepth = curDepth + 1
 
     return bestMove
-    
+
+
+
 
         
 
