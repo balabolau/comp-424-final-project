@@ -298,6 +298,19 @@ def minimax(board, reserves, curTurn, player, depthLeft, ply, stopTime, alpha, b
             return 0, False
         return score, True
 
+    # Try moves that cover the other player's pieces first.
+    owners, sizes = top_view(board)
+    coverMoves = []
+    otherMoves = []
+    for i in range(len(validMoves)):
+        curMove = validMoves[i]
+        row, col = curMove.dest
+        if owners[row, col] == 3 - curTurn:
+            coverMoves.append(curMove)
+        else:
+            otherMoves.append(curMove)
+    validMoves = coverMoves + otherMoves
+
     if curTurn == player:
         bestScore = -float("inf")
     else:
@@ -343,6 +356,9 @@ def minimax(board, reserves, curTurn, player, depthLeft, ply, stopTime, alpha, b
 
 
 
+
+
+
 def search(board, reserves, player, ply, startTime):
     # The position table stays the same during the game.
     owners, sizes = top_view(board)
@@ -354,6 +370,18 @@ def search(board, reserves, player, ply, startTime):
     if len(validMoves) == 0:
       return None
 
+    # Cover moves come first, before moves to empty squares.
+    coverMoves = []
+    otherMoves = []
+    for i in range(len(validMoves)):
+        curMove = validMoves[i]
+        row, col = curMove.dest
+        if owners[row, col] == 3 - player:
+            coverMoves.append(curMove)
+        else:
+            otherMoves.append(curMove)
+    validMoves = coverMoves + otherMoves
+
     bestMove = validMoves[0]
     maxTime = STEP_TIME_LIMIT - 0.6
     if maxTime > 0.8:
@@ -364,6 +392,14 @@ def search(board, reserves, player, ply, startTime):
 
     curDepth = 1
     while time.perf_counter() < stopTime:
+        # Use the last completed depth's move first.
+        for i in range(len(validMoves)):
+            if validMoves[i] == bestMove:
+                tempMove = validMoves[0]
+                validMoves[0] = validMoves[i]
+                validMoves[i] = tempMove
+                break
+
         bestScore = -float("inf")
         alpha = -float("inf")
         beta = float("inf")
@@ -411,6 +447,7 @@ def search(board, reserves, player, ply, startTime):
         curDepth = curDepth + 1
 
     return bestMove
+
 
 
 
