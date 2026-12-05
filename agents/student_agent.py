@@ -1,4 +1,4 @@
-"""Student agent: edit ONLY this file."""
+"""Student agent: minimax with iterative deepening, alpha-beta pruning and move ordering."""
 from agents.agent import Agent
 from store import register_agent
 from helpers import (Move, get_valid_moves, execute_move, check_winner,
@@ -17,7 +17,6 @@ W_PIN = 0
 WEIGHTS = [1, 2, 3]
 # factor to prefer moving a piece on the board instead of taking out of reserve
 PREF = 0.5
-
 
 
 def material(board, reserves, player, owners, sizes):
@@ -261,7 +260,24 @@ def evaluate (board, reserves, player, pos, obstacle_coord):
         total_score += W_PIN * pin(board, player, owners, sizes, obstacle_coord)
         return total_score
 
-            
+
+def ordering(board, reserves, player, validMoves):
+    # Winning moves first, losing moves last, that way ab can skip more
+    winMoves = []
+    otherMoves = []
+    loseMoves = []
+    for i in range(len(validMoves)):
+        curMove = validMoves[i]
+        b, r = copy_state(board, reserves)
+        execute_move(b, r, player, curMove)
+        winner = check_winner(b, player)
+        if winner == player:
+            winMoves.append(curMove)
+        elif winner == 3 - player:
+            loseMoves.append(curMove)
+        else:
+            otherMoves.append(curMove)
+    return winMoves + otherMoves + loseMoves
 
 
 def minimax(board, reserves, curTurn, player, depthLeft, ply, stopTime, alpha, beta, pos, obstacle_coord):
@@ -298,18 +314,7 @@ def minimax(board, reserves, curTurn, player, depthLeft, ply, stopTime, alpha, b
             return 0, False
         return score, True
 
-    # Try moves that cover the other player's pieces first.
-    owners, sizes = top_view(board)
-    coverMoves = []
-    otherMoves = []
-    for i in range(len(validMoves)):
-        curMove = validMoves[i]
-        row, col = curMove.dest
-        if owners[row, col] == 3 - curTurn:
-            coverMoves.append(curMove)
-        else:
-            otherMoves.append(curMove)
-    validMoves = coverMoves + otherMoves
+    validMoves = ordering(board, reserves, curTurn, validMoves)
 
     if curTurn == player:
         bestScore = -float("inf")
@@ -355,10 +360,6 @@ def minimax(board, reserves, curTurn, player, depthLeft, ply, stopTime, alpha, b
     return bestScore, True
 
 
-
-
-
-
 def search(board, reserves, player, ply, startTime):
     # The position table stays the same during the game.
     owners, sizes = top_view(board)
@@ -370,22 +371,12 @@ def search(board, reserves, player, ply, startTime):
     if len(validMoves) == 0:
       return None
 
-    # Cover moves come first, before moves to empty squares.
-    coverMoves = []
-    otherMoves = []
-    for i in range(len(validMoves)):
-        curMove = validMoves[i]
-        row, col = curMove.dest
-        if owners[row, col] == 3 - player:
-            coverMoves.append(curMove)
-        else:
-            otherMoves.append(curMove)
-    validMoves = coverMoves + otherMoves
+    validMoves = ordering(board, reserves, player, validMoves)
 
     bestMove = validMoves[0]
     maxTime = STEP_TIME_LIMIT - 0.6
-    if maxTime > 0.8:
-        maxTime = 0.8
+    if maxTime > 1.4:
+        maxTime = 1.4
     if maxTime < 0:
         maxTime = 0
     stopTime = startTime + maxTime
@@ -449,12 +440,6 @@ def search(board, reserves, player, ply, startTime):
     return bestMove
 
 
-
-
-
-        
-
-
 @register_agent("student_agent")          # do not change this string
 class StudentAgent(Agent):
     def __init__(self):
@@ -477,11 +462,3 @@ class StudentAgent(Agent):
         ply= 2*self.counter + player -1
         self.counter +=1
         return search(board, reserves, player, ply, start)
-        
-    
-
-        # ALLOW_MOVES and WIN_LENGTH (from constants) are the rule flags of this game.
-        # helpers.get_valid_moves / check_winner already respect them; your own
-        # move generator and evaluation function must too.
-        # TODO: replace with your search. Keep (time.perf_counter() - start) < STEP_TIME_LIMIT - margin.
-        return search (board, reserves, player, ply, deadline)

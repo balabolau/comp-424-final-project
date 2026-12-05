@@ -135,3 +135,53 @@ step time  student_agent: max 0.80 s  mean 0.77 s  soft-timeouts 0  illegal 0  e
 step time  greedy_agent : max 0.34 s  mean 0.10 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
 
 
+2026-12-02 13:34
+student_agent vs agents/mcts_agent.py on 100 games on seed 1
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 50 (100 games)   configs: seeds 1..50
+student_agent        : W  24  D  70  L   6  ->  59.0 %   as P1: 10/50   as P2: 14/50
+agents/mcts_agent.py : W   6  D  70  L  24  ->  41.0 %   as P1: 3/50   as P2: 3/50
+step time  student_agent       : max 0.81 s  mean 0.78 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  agents/mcts_agent.py: max 0.18 s  mean 0.04 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+
+
+2026-12-02 16:11
+student_agent vs agents/alphabeta_agent.py on 100 games on seed 1
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 50 (100 games)   configs: seeds 1..50
+student_agent             : W   7  D  89  L   4  ->  51.5 %   as P1: 4/50   as P2: 3/50
+agents/alphabeta_agent.py : W   4  D  89  L   7  ->  48.5 %   as P1: 3/50   as P2: 1/50
+step time  student_agent            : max 0.80 s  mean 0.78 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  agents/alphabeta_agent.py: max 0.01 s  mean 0.00 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+
+
+2026-12-02 19:32
+student_agent vs agents/greedy_agent.py on 100 games on seed 1
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 50 (100 games)   configs: seeds 1..50
+student_agent          : W  85  D  15  L   0  ->  92.5 %   as P1: 41/50   as P2: 44/50
+agents/greedy_agent.py : W   0  D  15  L  85  ->   7.5 %   as P1: 0/50   as P2: 0/50
+step time  student_agent         : max 0.81 s  mean 0.77 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  agents/greedy_agent.py: max 0.70 s  mean 0.17 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+
+
+2026-12-02 19:50
+student_agent vs agents/mcts_agent.py on 100 games on seed 1
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 50 (100 games)   configs: seeds 1..50
+student_agent        : W  19  D  69  L  12  ->  53.5 %   as P1: 8/50   as P2: 11/50
+agents/mcts_agent.py : W  12  D  69  L  19  ->  46.5 %   as P1: 4/50   as P2: 8/50
+step time  student_agent       : max 0.81 s  mean 0.79 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  agents/mcts_agent.py: max 0.18 s  mean 0.04 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+
+
+2026-12-02 19:53
+student_agent vs agents/alphabeta_agent.py on 100 games on seed 1
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 50 (100 games)   configs: seeds 1..50
+student_agent             : W  10  D  84  L   6  ->  52.0 %   as P1: 5/50   as P2: 5/50
+agents/alphabeta_agent.py : W   6  D  84  L  10  ->  48.0 %   as P1: 5/50   as P2: 1/50
+step time  student_agent            : max 0.81 s  mean 0.79 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  agents/alphabeta_agent.py: max 0.01 s  mean 0.00 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+
+
